@@ -16,16 +16,19 @@ QUERY_DELAY_SECONDS = 1.0
 
 @dataclass(frozen=True)
 class Question:
-    """A smoke-test query and whether the policy corpus should answer it."""
+    """A smoke-test query, its answerability, and an expected answer keyword."""
 
     query: str
     answerable: bool
+    expected_keyword: str = ""
 
     def __getitem__(self, key: str) -> str | bool:
         if key == "query":
             return self.query
         if key == "answerable":
             return self.answerable
+        if key == "expected_keyword":
+            return self.expected_keyword
         raise KeyError(key)
 
     def __str__(self) -> str:
@@ -33,21 +36,38 @@ class Question:
 
 
 QUESTIONS: list[Question] = [
-    Question("How many paid annual leave days do full-time employees receive each year?", True),
-    Question("How many days per week may employees work remotely?", True),
-    Question("What is the annual learning budget per employee?", True),
-    Question("Which VPN client is required for remote access to internal repositories?", True),
+    Question(
+        "How many paid annual leave days do full-time employees receive each year?",
+        True,
+        "20 days",
+    ),
+    Question("How many days per week may employees work remotely?", True, "2 days"),
+    Question("What is the annual learning budget per employee?", True, "$1,000"),
+    Question(
+        "Which VPN client is required for remote access to internal repositories?",
+        True,
+        "WireGuard",
+    ),
     Question(
         "Is two-factor authentication mandatory for company laptops, email, and GitHub accounts?",
         True,
+        "two-factor authentication",
     ),
-    Question("Within how many hours must a lost company laptop be reported to IT Security?", True),
-    Question("What is the nightly hotel cap for reimbursable business travel?", True),
-    Question("What is the daily meal allowance cap during business travel?", True),
-    Question("When are salaries processed?", True),
-    Question("How must employees wear their access badges inside the building?", True),
-    Question("When do temporary visitor passes expire?", True),
-    Question("How long are unclaimed meeting room bookings held before release?", True),
+    Question(
+        "Within how many hours must a lost company laptop be reported to IT Security?",
+        True,
+        "2 hours",
+    ),
+    Question("What is the nightly hotel cap for reimbursable business travel?", True, "$180"),
+    Question("What is the daily meal allowance cap during business travel?", True, "$60"),
+    Question("When are salaries processed?", True, "last working day"),
+    Question("How must employees wear their access badges inside the building?", True, "visibly"),
+    Question("When do temporary visitor passes expire?", True, "6:00 PM"),
+    Question(
+        "How long are unclaimed meeting room bookings held before release?",
+        True,
+        "10 minutes",
+    ),
     Question("What is the guest Wi-Fi password for the office?", False),
     Question("Who won the 2025 company sales award?", False),
     Question("What is the name of the CEO's dog?", False),
@@ -68,22 +88,29 @@ def _format_hits(hits: list[dict]) -> str:
 
 
 def _passed(question: Question, result: dict) -> bool:
-    """Check that an answerable query was answered and an out-of-scope one refused."""
+    """Score an answerable answer for citations/keyword, or a refusal for out-of-scope."""
     refused = bool(result.get("refused", False))
-    if question.answerable:
-        return not refused and bool(result.get("hits"))
-    return refused
+    if not question.answerable:
+        return refused
+    answer = str(result.get("answer", ""))
+    return (
+        not refused
+        and bool(result.get("citations"))
+        and question.expected_keyword.casefold() in answer.casefold()
+    )
 
 
 def run(
-    questions: Sequence[Question] = QUESTIONS,
+    questions: Sequence[Question] | None = None,
     *,
-    log_path: Path | str = LOG_PATH,
+    log_path: Path | str | None = None,
     answer_fn: Callable[..., dict] | None = None,
     settings: Settings | None = None,
 ) -> int:
     """Run ``questions``, log each result, and return the passing count."""
-    path = Path(log_path)
+    if questions is None:
+        questions = QUESTIONS
+    path = Path(LOG_PATH if log_path is None else log_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("", encoding="utf-8")
 

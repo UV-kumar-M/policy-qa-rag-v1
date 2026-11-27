@@ -16,9 +16,12 @@ refused.
 - `store.py` — embeds with `google-genai` and upserts/retrieves scored hits in persistent
   ChromaDB.
 - `rag.py` — builds the grounded prompt, calls the candidate models, extracts citations,
-  and refuses when no hits meet `min_score`.
+  and refuses when no hits meet `min_score` or the model itself answers "I don't know"
+  (citations are cleared for such refusals).
 - `smoke_test.py` — ingests the corpus and runs 15 live questions (12 answerable, 3
   out-of-scope), logging each query, retrieved `(chunk_id, score)`, answer, and PASS/FAIL.
+  Answerable questions must be non-refused, cite at least one chunk, and contain an
+  expected keyword; out-of-scope questions must be refused.
 
 ## Setup
 
@@ -41,6 +44,7 @@ uv run python -m pytest -v
 uv run python -m policy_qa_rag.smoke_test
 ```
 
-Unit tests are offline (Gemini/ChromaDB mocked). The smoke test needs a valid API key and
-network access; its latest run finished **14/15 PASSED**, with full output in
-`logs/smoke_test.log`.
+The 21 unit tests are offline (Gemini/ChromaDB mocked) and all pass; they cover chunking,
+configuration, retrieval, fallback/refusal handling, and smoke-test scoring. The smoke test
+needs a valid API key and network access; its latest run finished **15/15 PASSED**, with
+full output in `logs/smoke_test.log`.

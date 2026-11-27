@@ -123,6 +123,22 @@ def test_answer_extracts_only_known_citations_in_first_mention_order(
     assert len(models.calls) == 1
 
 
+def test_answer_flags_llm_level_refusal_and_clears_citations(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(rag, "retrieve", lambda **_: _hits())
+    generated = "I don't know. [hr_leave_chunk_0]"
+    models, _ = _patch_generate(monkeypatch, generated)
+
+    result = rag.answer("What is the leave policy?", settings=_settings())
+
+    assert result["answer"] == generated
+    assert result["citations"] == []
+    assert result["hits"] == _hits()
+    assert result["refused"] is True
+    assert len(models.calls) == 1
+
+
 def test_answer_refuses_out_of_scope_query_without_calling_gemini(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -298,3 +314,49 @@ def test_answer_falls_back_when_primary_exhausts_retries(
     assert result["citations"] == ["hr_leave_chunk_0"]
     assert models_used == ["primary-model"] * 3 + ["fallback-model"]
     assert sleep_calls == [2, 4]
+
+
+@pytest.mark.parametrize(
+    ("error_code", "primary_attempts", "sleeps"),
+    [(404, 1, []), (429, 3, [2, 4])],
+    ids=["404", "429"],
+)
+def test_answer_falls_back_on_explicit_client_error_codes(
+    monkeypatch: pytest.MonkeyPatch,
+    error_code: int,
+    primary_attempts: int,
+    sleeps: list[int],
+) -> None:
+    settings = Settings(
+        _env_file=None,
+        gemini_api_key="test-key",
+        llm_model="primary-model",
+        llm_fallback_models=["fallback-model"],
+    )
+    monkeypatch.setattr(rag, "retrieve", lambda **_: _hits())
+
+    generated = "Fallback answer. [hr_leave_chunk_0]"
+    models_used: list[str] = []
+    sleep_calls: list[float] = []
+
+    def generate_content(*, model: str, contents: str) -> SimpleNamespace:
+        models_used.append(model)
+        if model == "primary-model":
+            status = "NOT_FOUND" if error_code == 404 else "RESOURCE_EXHAUSTED"
+            raise ClientError(error_code, {"message": status, "status": status})
+        return SimpleNamespace(text=generated)
+
+    monkeypatch.setattr(
+        rag.genai,
+        "Client",
+        lambda **_: SimpleNamespace(models=SimpleNamespace(generate_content=generate_content)),
+    )
+    monkeypatch.setattr(rag.time, "sleep", sleep_calls.append)
+
+    result = rag.answer("What is the leave policy?", settings=settings)
+
+    assert result["answer"] == generated
+    assert result["citations"] == ["hr_leave_chunk_0"]
+    assert result["refused"] is False
+    assert models_used == ["primary-model"] * primary_attempts + ["fallback-model"]
+    assert sleep_calls == sleeps

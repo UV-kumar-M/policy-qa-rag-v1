@@ -121,9 +121,11 @@ def answer(
         models=_candidate_models(settings),
         contents=_build_prompt(query, hits),
     )
+    answer_text = generated
+    refused = answer_text.strip().lower().startswith("i don't know")
     return {
-        "answer": generated,
-        "citations": _extract_citations(generated, hits),
+        "answer": answer_text,
+        "citations": [] if refused else _extract_citations(answer_text, hits),
         "hits": hits,
-        "refused": False,
+        "refused": refused,
     }

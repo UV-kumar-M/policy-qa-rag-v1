@@ -1,0 +1,61 @@
+Query: How many paid annual leave days do full-time employees receive each year?
+Retrieved: (01_annual_leave_chunk_0, 0.799), (02_sick_leave_chunk_0, 0.687)
+Answer: Full-time employees receive 20 days of paid annual leave per calendar year [01_annual_leave_chunk_0].
+PASS
+Query: How many days per week may employees work remotely?
+Retrieved: (11_remote_work_chunk_0, 0.7519), (11_remote_work_chunk_1, 0.7456), (11_remote_work_chunk_2, 0.7012)
+Answer: Employees may work remotely up to 2 days per week with manager alignment [11_remote_work_chunk_0]. Additional remote days may be approved for specific exceptions such as caregiving, medical needs, or a planned move [11_remote_work_chunk_2].
+PASS
+Query: What is the annual learning budget per employee?
+Retrieved: (19_learning_budget_chunk_0, 0.7886), (19_learning_budget_chunk_1, 0.7154)
+Answer: Each employee has an annual learning budget of $1,000 [19_learning_budget_chunk_0].
+PASS
+Query: Which VPN client is required for remote access to internal repositories?
+Retrieved: (07_vpn_access_chunk_0, 0.7949)
+Answer: Remote access to internal repositories requires the WireGuard corporate VPN [07_vpn_access_chunk_0].
+PASS
+Query: Is two-factor authentication mandatory for company laptops, email, and GitHub accounts?
+Retrieved: (08_mfa_policy_chunk_0, 0.8394), (08_mfa_policy_chunk_1, 0.6979), (08_mfa_policy_chunk_2, 0.6931)
+Answer: Yes, two-factor authentication (2FA) using an authenticator app or hardware key is mandatory on all company laptops, email, and GitHub accounts [08_mfa_policy_chunk_0].
+PASS
+Query: Within how many hours must a lost company laptop be reported to IT Security?
+Retrieved: (09_lost_device_chunk_0, 0.8335), (09_lost_device_chunk_1, 0.7762), (09_lost_device_chunk_2, 0.7425)
+Answer: A lost company laptop must be reported to IT Security within 2 hours [09_lost_device_chunk_0].
+PASS
+Query: What is the nightly hotel cap for reimbursable business travel?
+Retrieved: (05_meal_reimbursement_chunk_0, 0.7393), (04_travel_expenses_chunk_0, 0.7273), (05_meal_reimbursement_chunk_1, 0.7156)
+Answer: The nightly hotel cap for reimbursable business travel is up to $180/night [04_travel_expenses_chunk_0].
+PASS
+Query: What is the daily meal allowance cap during business travel?
+Retrieved: (05_meal_reimbursement_chunk_0, 0.7908), (05_meal_reimbursement_chunk_1, 0.7664), (05_meal_reimbursement_chunk_2, 0.6943)
+Answer: The daily meal allowance during business travel is capped at $60/day [05_meal_reimbursement_chunk_0].
+PASS
+Query: When are salaries processed?
+Retrieved: (06_payroll_schedule_chunk_0, 0.767), (06_payroll_schedule_chunk_2, 0.7112)
+Answer: Salaries are processed on the last working day of each month [06_payroll_schedule_chunk_0]. If the last working day falls on a public holiday, payment is made on the preceding business day [06_payroll_schedule_chunk_2].
+PASS
+Query: How must employees wear their access badges inside the building?
+Retrieved: (13_office_badges_chunk_0, 0.8167), (13_office_badges_chunk_1, 0.7888), (13_office_badges_chunk_2, 0.7457)
+Answer: Employees must wear their access badges visibly inside the building [13_office_badges_chunk_0] and positioned above the waist so they can be checked by security [13_office_badges_chunk_1].
+PASS
+Query: When do temporary visitor passes expire?
+Retrieved: (14_visitor_policy_chunk_0, 0.6842)
+Answer: Temporary visitor passes expire at 6:00 PM [14_visitor_policy_chunk_0].
+PASS
+Query: How long are unclaimed meeting room bookings held before release?
+Retrieved: (15_meeting_rooms_chunk_0, 0.7835), (15_meeting_rooms_chunk_1, 0.7413), (15_meeting_rooms_chunk_2, 0.6882)
+Answer: Unclaimed meeting room bookings are held for 10 minutes before they are automatically released [15_meeting_rooms_chunk_0][15_meeting_rooms_chunk_1].
+PASS
+Query: What is the guest Wi-Fi password for the office?
+Retrieved: (14_visitor_policy_chunk_1, 0.6869), (14_visitor_policy_chunk_0, 0.6801)
+Answer: I don't know.
+PASS
+Query: Who won the 2025 company sales award?
+Retrieved: none
+Answer: I don't know — no policy documents scored high enough to answer this question.
+PASS
+Query: What is the name of the CEO's dog?
+Retrieved: none
+Answer: I don't know — no policy documents scored high enough to answer this question.
+PASS
+Summary: 15/15 PASSED

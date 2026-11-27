@@ -16,4 +16,5 @@ wheels/
 
 # Runtime data
 chroma_db/
-logs/
+logs/*
+!logs/smoke_test.log
