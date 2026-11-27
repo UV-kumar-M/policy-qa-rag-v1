@@ -2,6 +2,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from google.genai.errors import ClientError, ServerError
 
 from policy_qa_rag import rag
 from policy_qa_rag.config import Settings
@@ -49,7 +50,7 @@ def _hits() -> list[dict]:
     ]
 
 
-def _settings(llm_model: str = "gemini-3.8-flash") -> Settings:
+def _settings(llm_model: str = "primary-model") -> Settings:
     return Settings(_env_file=None, gemini_api_key="test-key", llm_model=llm_model)
 
 
@@ -96,7 +97,7 @@ def test_answer_returns_cited_generation_and_forwards_retrieval_args(
     ]
     assert client_calls == [{"api_key": "test-key"}]
     assert len(models.calls) == 1
-    assert models.calls[0]["model"] == "gemini-3.8-flash"
+    assert models.calls[0]["model"] == "primary-model"
     prompt = models.calls[0]["contents"]
     assert "ONLY" in prompt
     assert "How much leave do employees get?" in prompt
@@ -158,3 +159,142 @@ def test_answer_refuses_out_of_scope_query_without_calling_gemini(
             "settings": settings,
         }
     ]
+
+
+def test_answer_retries_transient_server_error_and_succeeds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = _settings()
+    monkeypatch.setattr(rag, "retrieve", lambda **_: _hits())
+
+    generated = "Retried successfully. [hr_leave_chunk_0]"
+    attempts: list[dict[str, Any]] = []
+    sleep_calls: list[float] = []
+
+    def generate_content(**kwargs: Any) -> SimpleNamespace:
+        attempts.append(kwargs)
+        if len(attempts) == 1:
+            raise ServerError(503, {"message": "UNAVAILABLE", "status": "UNAVAILABLE"})
+        return SimpleNamespace(text=generated)
+
+    monkeypatch.setattr(
+        rag.genai,
+        "Client",
+        lambda **_: SimpleNamespace(models=SimpleNamespace(generate_content=generate_content)),
+    )
+    monkeypatch.setattr(rag.time, "sleep", sleep_calls.append)
+
+    result = rag.answer("What is the leave policy?", settings=settings)
+
+    assert result["answer"] == generated
+    assert result["citations"] == ["hr_leave_chunk_0"]
+    assert result["refused"] is False
+    assert len(attempts) == 2
+    assert attempts[0] == attempts[1]
+    assert sleep_calls == [2]
+
+
+def test_answer_retries_rate_limit_client_error_and_succeeds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = _settings()
+    monkeypatch.setattr(rag, "retrieve", lambda **_: _hits())
+
+    generated = "Rate limit recovered. [hr_leave_chunk_0]"
+    attempts: list[dict[str, Any]] = []
+    sleep_calls: list[float] = []
+
+    def generate_content(**kwargs: Any) -> SimpleNamespace:
+        attempts.append(kwargs)
+        if len(attempts) == 1:
+            raise ClientError(
+                429, {"message": "RESOURCE_EXHAUSTED", "status": "RESOURCE_EXHAUSTED"}
+            )
+        return SimpleNamespace(text=generated)
+
+    monkeypatch.setattr(
+        rag.genai,
+        "Client",
+        lambda **_: SimpleNamespace(models=SimpleNamespace(generate_content=generate_content)),
+    )
+    monkeypatch.setattr(rag.time, "sleep", sleep_calls.append)
+
+    result = rag.answer("What is the leave policy?", settings=settings)
+
+    assert result["answer"] == generated
+    assert result["citations"] == ["hr_leave_chunk_0"]
+    assert len(attempts) == 2
+    assert sleep_calls == [2]
+
+
+def test_answer_does_not_retry_non_rate_limit_client_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = _settings()
+    monkeypatch.setattr(rag, "retrieve", lambda **_: _hits())
+
+    attempts: list[dict[str, Any]] = []
+    sleep_calls: list[float] = []
+
+    def generate_content(**kwargs: Any) -> SimpleNamespace:
+        attempts.append(kwargs)
+        raise ClientError(400, {"message": "BAD_REQUEST", "status": "INVALID_ARGUMENT"})
+
+    monkeypatch.setattr(
+        rag.genai,
+        "Client",
+        lambda **_: SimpleNamespace(models=SimpleNamespace(generate_content=generate_content)),
+    )
+    monkeypatch.setattr(rag.time, "sleep", sleep_calls.append)
+
+    with pytest.raises(ClientError):
+        rag.answer("What is the leave policy?", settings=settings)
+
+    assert len(attempts) == 1
+    assert sleep_calls == []
+
+
+def test_candidate_models_are_ordered_and_deduplicated() -> None:
+    settings = Settings(
+        _env_file=None,
+        llm_model="primary",
+        llm_fallback_models=["first", "primary", "second", "first", ""],
+    )
+
+    assert rag._candidate_models(settings) == ["primary", "first", "second"]
+
+
+def test_answer_falls_back_when_primary_exhausts_retries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = Settings(
+        _env_file=None,
+        gemini_api_key="test-key",
+        llm_model="primary-model",
+        llm_fallback_models=["fallback-model", "unused-model"],
+    )
+    monkeypatch.setattr(rag, "retrieve", lambda **_: _hits())
+
+    generated = "Fallback answer. [hr_leave_chunk_0]"
+    models_used: list[str] = []
+    sleep_calls: list[float] = []
+
+    def generate_content(*, model: str, contents: str) -> SimpleNamespace:
+        models_used.append(model)
+        if model == "primary-model":
+            raise ServerError(503, {"message": "UNAVAILABLE", "status": "UNAVAILABLE"})
+        return SimpleNamespace(text=generated)
+
+    monkeypatch.setattr(
+        rag.genai,
+        "Client",
+        lambda **_: SimpleNamespace(models=SimpleNamespace(generate_content=generate_content)),
+    )
+    monkeypatch.setattr(rag.time, "sleep", sleep_calls.append)
+
+    result = rag.answer("What is the leave policy?", settings=settings)
+
+    assert result["answer"] == generated
+    assert result["citations"] == ["hr_leave_chunk_0"]
+    assert models_used == ["primary-model"] * 3 + ["fallback-model"]
+    assert sleep_calls == [2, 4]

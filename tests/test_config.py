@@ -8,6 +8,7 @@ SETTINGS_ENV_VARS = (
     "GEMINI_API_KEY",
     "EMBED_MODEL",
     "LLM_MODEL",
+    "LLM_FALLBACK_MODELS",
     "CHROMA_DIR",
     "DOCS_DIR",
     "COLLECTION_NAME",
@@ -25,8 +26,13 @@ def test_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = Settings(_env_file=None)
 
     assert settings.gemini_api_key == ""
-    assert settings.embed_model == "gemini-embedding-001"
-    assert settings.llm_model == "gemini-3.8-flash"
+    assert isinstance(settings.embed_model, str)
+    assert settings.embed_model
+    assert isinstance(settings.llm_model, str)
+    assert settings.llm_model
+    assert isinstance(settings.llm_fallback_models, list)
+    assert settings.llm_fallback_models
+    assert all(isinstance(model, str) and model for model in settings.llm_fallback_models)
     assert settings.chroma_dir == "chroma_db"
     assert settings.docs_dir == "data/policy_docs"
     assert settings.collection_name == "policy_docs"
@@ -44,7 +50,12 @@ def test_settings_load_from_dotenv_and_ignore_unknown_keys(
 
     env_file = tmp_path / ".env"
     env_file.write_text(
-        "GEMINI_API_KEY=test-key\nEMBED_MODEL=custom-embed\nTOP_K=7\nUNRELATED_KEY=ignored\n",
+        "GEMINI_API_KEY=test-key\n"
+        "EMBED_MODEL=custom-embed\n"
+        "LLM_MODEL=custom-llm\n"
+        'LLM_FALLBACK_MODELS=["fallback-a","fallback-b"]\n'
+        "TOP_K=7\n"
+        "UNRELATED_KEY=ignored\n",
         encoding="utf-8",
     )
 
@@ -52,5 +63,6 @@ def test_settings_load_from_dotenv_and_ignore_unknown_keys(
 
     assert settings.gemini_api_key == "test-key"
     assert settings.embed_model == "custom-embed"
+    assert settings.llm_model == "custom-llm"
+    assert settings.llm_fallback_models == ["fallback-a", "fallback-b"]
     assert settings.top_k == 7
-    assert settings.llm_model == "gemini-3.8-flash"

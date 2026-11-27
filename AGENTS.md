@@ -2,7 +2,8 @@
 
 ## Source of Truth
 - Follow `SPEC.md` strictly; implement one feature at a time without extra frameworks (no LangChain).
-- Use `google-genai` (`gemini-embedding-001`, `gemini-3.8-flash`) and `chromadb` directly.
+- Use `google-genai` and `chromadb` directly (no LangChain).
+- Model IDs are configuration, not code: `embed_model`, `llm_model`, and `llm_fallback_models` load from `.env` via `pydantic-settings` with sensible non-empty defaults, so Gemini models can be swapped or prioritized without code changes.
 
 ## Project Layout & Config
 - Package lives at `src/policy_qa_rag/`; tests live at `tests/`.
