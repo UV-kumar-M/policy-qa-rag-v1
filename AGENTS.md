@@ -1,5 +1,14 @@
-# AGENTS.md
-- Package manager: `uv` (`uv sync`, `uv run python -m pytest`).
-- Layout: `src/ai_skeleton/` for source, `tests/` for tests.
-- Secrets: Load via `Settings` (`pydantic-settings`) from `.env` or environment; never hardcode keys.
-- Quality gates: Run `uv run python -m ruff check .` and `uv run python -m pytest` before committing.
+# AGENTS.md — Policy Q&A RAG v1
+
+## Source of Truth
+- Follow `SPEC.md` strictly; implement one feature at a time without extra frameworks (no LangChain).
+- Use `google-genai` (`gemini-embedding-001`, `gemini-3.8-flash`) and `chromadb` directly.
+
+## Project Layout & Config
+- Package lives at `src/policy_qa_rag/`; tests live at `tests/`.
+- Load all config/secrets via `pydantic-settings` from `.env` (never hardcode keys).
+
+## Commands (Windows)
+- Sync deps: `uv sync`
+- Lint: `.\.venv\Scripts\python.exe -m ruff check .`
+- Test: `.\.venv\Scripts\python.exe -m pytest -v`
