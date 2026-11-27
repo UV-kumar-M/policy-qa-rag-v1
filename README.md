@@ -1,8 +1,16 @@
-# AI Project Skeleton
+# Policy Q&A RAG v1
 
-Reusable Python 3.12 async LLM client skeleton with typed `pydantic-settings` config, `httpx` retries/timeouts, `ruff` linting, and `pytest` tests.
+Cited Policy Q&A RAG assistant over `data/policy_docs/*.md` using `google-genai` and `chromadb` directly.
 
 ## Setup
 ```powershell
 uv sync
 copy .env.example .env
+# Set GEMINI_API_KEY in .env
+```
+
+## Commands
+```powershell
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m pytest -v
+```

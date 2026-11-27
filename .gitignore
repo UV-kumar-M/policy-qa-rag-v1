@@ -13,3 +13,7 @@ wheels/
 # Tooling & Caches
 .pytest_cache/
 .ruff_cache/
+
+# Runtime data
+chroma_db/
+logs/
